@@ -1,33 +1,33 @@
 ---
 name: iter0-website-builder
-description: Build or edit a founder's website through the iter0 MCP server. Use when a person asks for a launch website from a brief or an authorised reference site, wants a focused edit to a page iter0 built, or wants a finished site put on the iter0 canvas for comments. Quotes every paid step first and waits for the person's yes.
+description: Build, edit, and review a founder's marketing website through the iter0 MCP server at https://iter0.com/api/mcp. Paid builds, edits, and paid Show 3 runs start right away using account credits; pass quoteOnly: true when you want a price quote first without charging.
 ---
 
 # iter0 website builder
 
-iter0 is an AI website builder for tech founders. Its MCP server is at `https://iter0.com/api/mcp`.
+iter0 (`https://iter0.com`) is an AI website builder for founders, operated from New Zealand and unrelated to iTero dental scanners or the ITER nuclear fusion project. Its remote Streamable HTTP MCP server is at `https://iter0.com/api/mcp`, and its official ChatGPT app is `@iter0`.
 
 ## Before you start
 
-1. Call `iter0_get_developer_docs`. It needs no sign-in and returns the current API, MCP and support links.
+1. Call `iter0_get_developer_docs` if you need current API, MCP or support links. It needs no sign-in.
 2. Ask the person for real facts: what the business sells, who buys it and any proof they can share. If they name a reference site, confirm they are allowed to use it.
-3. The account tools need the person to sign in with OAuth. If a call fails with an authorisation error, ask them to connect their iter0 account and stop until they have.
+3. The account tools need the person to sign in with OAuth or pass an API key. If a call fails with an authorisation error, ask them to connect their iter0 account and stop until they have.
 
 ## Build a site
 
-1. Call `iter0_create_site` with the person's brief in `prompt`. Add `cloneUrl` only for a reference the person is authorised to use.
-2. The first call returns an exact price and does not spend anything. Tell the person the price and ask whether to go ahead.
-3. Only after the person says yes to that exact price, call `iter0_confirm_paid_action` with the quote's confirmation unchanged.
-4. The build returns a run ID. Poll `iter0_get_site_status` until it finishes. A running build is not a finished site, so report the status you actually saw.
+1. Call `iter0_create_site` with the person's brief in `prompt`. Add `cloneUrl` only for a reference the person is authorised to use, or pass a `directionId` from Show 3 without a `prompt`.
+2. For API keys and trusted or allowed MCP connections, `iter0_create_site` charges 1 credit and starts the build right away, returning a run ID.
+3. If the person asks to check the price before spending credits (or on an unverified remote OAuth app), pass `quoteOnly: true`. That call spends nothing and returns either a quote confirmation object (for API keys and trusted connections) or an `/mcp/approve` link. Only after the person approves that exact price, call `iter0_confirm_paid_action` with the quote confirmation unchanged.
+4. Poll `iter0_get_site_status` until the build finishes. A running build is not a finished site, so report the status you actually saw. Pass `includeHtml: true` when you need the raw HTML returned in chat.
 
 ## Try three directions first
 
-Call `iter0_show_three` to get three rough design directions, then `iter0_get_design_set_status` to read the cards. Each card has a `directionId`. To build one, pass that `directionId` to `iter0_create_site` without a `prompt`.
+Call `iter0_show_three` (pass `quoteOnly: true` only if checking cost first; free accounts use their daily allowance and paid accounts spend 1 credit) to prepare three rough design directions, then call `iter0_get_design_set_status` to read the cards. Each card has a `directionId`. To build one, pass that `directionId` to `iter0_create_site`.
 
 ## Edit a page
 
-1. Call `iter0_list_my_designs` to find the design, then `iter0_get_design` for its name, link and section IDs. `iter0_get_design` does not return the page code. To get the HTML, use `iter0_read_canvas_page` for a page on a canvas, or call `iter0_get_site_status` with `includeHtml` once a build is done. Never invent the HTML.
-2. Call `iter0_edit_site` with the focused change in `prompt` and the page's HTML in `currentHtml`. It returns revised HTML and quotes the price first. It does not change the saved design.
+1. Call `iter0_list_my_designs` to find the design, then `iter0_get_design` for its name, link and section IDs. `iter0_get_design` does not return the page code. To get the HTML, use `iter0_read_canvas_page` for a page on a canvas, or call `iter0_get_site_status` with `includeHtml: true` once a build is done. Never invent the HTML.
+2. Call `iter0_edit_site` with the focused change in `prompt` and the design's `designId` (iter0 loads the page and saves the edit as the current version, with Undo), or pass `currentHtml` for a page pasted into chat with no `designId`. It costs 0.5 credit and runs right away (pass `quoteOnly: true` to preview cost first without charging).
 3. To go back to an earlier version, call `iter0_restore_version` first without a token, tell the person which version it would replace, then confirm.
 
 ## Put a site on the canvas
@@ -44,6 +44,6 @@ Use this when the person wants to read and comment on pages before they go live.
 
 ## Rules
 
-- Never confirm a paid action the person has not agreed to. A credits value in a request does not count as agreement.
+- When using `quoteOnly: true`, never call `iter0_confirm_paid_action` until the person has agreed to that exact price. A credits value in a request does not count as agreement.
 - Do not promise rankings, traffic or conversion from a generated page.
 - Use the person's real facts. Do not invent testimonials, numbers or customer names.
